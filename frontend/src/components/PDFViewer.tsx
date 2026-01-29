@@ -1,0 +1,93 @@
+import { useEffect, useRef, useState } from 'react';
+import * as pdfjsLib from 'pdfjs-dist';
+import { useWatermarkStore } from '../stores/watermarkStore';
+
+// Set worker path
+pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+
+interface PDFViewerProps {
+  children?: React.ReactNode;
+}
+
+export function PDFViewer({ children }: PDFViewerProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  const [pageDimensions, setPageDimensions] = useState({ width: 0, height: 0 });
+
+  const pdfInfo = useWatermarkStore((s) => s.pdfInfo);
+  const currentPage = useWatermarkStore((s) => s.currentPage);
+
+  useEffect(() => {
+    if (!pdfInfo?.path || !canvasRef.current) return;
+
+    const renderPage = async () => {
+      try {
+        // Load PDF from file path (using file:// protocol for local files)
+        const loadingTask = pdfjsLib.getDocument(`file://${pdfInfo.path}`);
+        const pdf = await loadingTask.promise;
+        const page = await pdf.getPage(currentPage);
+
+        const canvas = canvasRef.current!;
+        const context = canvas.getContext('2d')!;
+
+        // Calculate scale to fit container
+        const container = containerRef.current!;
+        const containerWidth = container.clientWidth - 40;
+        const containerHeight = container.clientHeight - 40;
+
+        const viewport = page.getViewport({ scale: 1 });
+        const scaleX = containerWidth / viewport.width;
+        const scaleY = containerHeight / viewport.height;
+        const newScale = Math.min(scaleX, scaleY, 1.5);
+
+        setScale(newScale);
+
+        const scaledViewport = page.getViewport({ scale: newScale });
+
+        canvas.width = scaledViewport.width;
+        canvas.height = scaledViewport.height;
+
+        setPageDimensions({
+          width: scaledViewport.width,
+          height: scaledViewport.height,
+        });
+
+        await page.render({
+          canvasContext: context,
+          viewport: scaledViewport,
+        }).promise;
+      } catch (error) {
+        console.error('Error rendering PDF:', error);
+      }
+    };
+
+    renderPage();
+  }, [pdfInfo?.path, currentPage]);
+
+  if (!pdfInfo) {
+    return (
+      <div className="flex-1 flex items-center justify-center bg-gray-100 text-gray-500">
+        <div className="text-center">
+          <svg className="mx-auto h-16 w-16 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <p className="mt-4 text-lg">PDF 파일을 열어주세요</p>
+          <p className="text-sm text-gray-400">파일 → 열기 또는 Ctrl+O</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={containerRef} className="flex-1 flex items-center justify-center bg-gray-200 overflow-auto p-5">
+      <div
+        className="relative bg-white shadow-lg"
+        style={{ width: pageDimensions.width, height: pageDimensions.height }}
+      >
+        <canvas ref={canvasRef} className="block" />
+        {children}
+      </div>
+    </div>
+  );
+}
