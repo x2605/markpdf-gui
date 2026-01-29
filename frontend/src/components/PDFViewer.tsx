@@ -14,12 +14,40 @@ export function PDFViewer({ children }: PDFViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   const [pageDimensions, setPageDimensions] = useState({ width: 0, height: 0 });
+  const [zoomLevel, setZoomLevel] = useState(1); // 1 = 100%
+  const [renderedZoom, setRenderedZoom] = useState(1); // 실제 렌더링된 줌 레벨
+  const renderTimeoutRef = useRef<number | null>(null);
 
   const pdfInfo = useWatermarkStore((s) => s.pdfInfo);
   const pdfData = useWatermarkStore((s) => s.pdfData);
   const currentPage = useWatermarkStore((s) => s.currentPage);
   const setViewScale = useWatermarkStore((s) => s.setViewScale);
   const setViewportSize = useWatermarkStore((s) => s.setViewportSize);
+
+  // 마우스 휠로 확대/축소 (Shift + 휠)
+  const handleWheel = (e: React.WheelEvent) => {
+    if (e.shiftKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      const delta = e.deltaY > 0 ? -0.1 : 0.1;
+      setZoomLevel(prev => Math.max(0.25, Math.min(4, prev + delta)));
+    }
+  };
+
+  // 줌 레벨 변경 시 debounce하여 렌더링
+  useEffect(() => {
+    if (renderTimeoutRef.current) {
+      clearTimeout(renderTimeoutRef.current);
+    }
+    renderTimeoutRef.current = window.setTimeout(() => {
+      setRenderedZoom(zoomLevel);
+    }, 150);
+    return () => {
+      if (renderTimeoutRef.current) {
+        clearTimeout(renderTimeoutRef.current);
+      }
+    };
+  }, [zoomLevel]);
 
   useEffect(() => {
     if (!pdfInfo?.path || !pdfData || !canvasRef.current) return;
@@ -47,7 +75,8 @@ export function PDFViewer({ children }: PDFViewerProps) {
         const viewport = page.getViewport({ scale: 1 });
         const scaleX = containerWidth / viewport.width;
         const scaleY = containerHeight / viewport.height;
-        const newScale = Math.min(scaleX, scaleY, 1.5);
+        const baseScale = Math.min(scaleX, scaleY, 1.5);
+        const newScale = baseScale * renderedZoom;
 
         setScale(newScale);
         setViewScale(newScale);
@@ -74,7 +103,7 @@ export function PDFViewer({ children }: PDFViewerProps) {
     };
 
     renderPage();
-  }, [pdfInfo?.path, pdfData, currentPage]);
+  }, [pdfInfo?.path, pdfData, currentPage, renderedZoom, setViewScale, setViewportSize]);
 
   if (!pdfInfo) {
     return (
@@ -90,14 +119,33 @@ export function PDFViewer({ children }: PDFViewerProps) {
     );
   }
 
+  const displayScale = zoomLevel / renderedZoom;
+  const displayWidth = pageDimensions.width * displayScale;
+  const displayHeight = pageDimensions.height * displayScale;
+
   return (
-    <div ref={containerRef} className="flex-1 flex items-center justify-center bg-gray-200 overflow-auto p-5">
+    <div ref={containerRef} className="flex-1 bg-gray-200 overflow-auto p-5" onWheel={handleWheel}>
       <div
-        className="relative bg-white shadow-lg"
-        style={{ width: pageDimensions.width, height: pageDimensions.height }}
+        className="flex items-center justify-center"
+        style={{
+          minWidth: '100%',
+          minHeight: '100%',
+          width: displayWidth > 0 ? `max(100%, ${displayWidth + 40}px)` : '100%',
+          height: displayHeight > 0 ? `max(100%, ${displayHeight + 40}px)` : '100%',
+        }}
       >
-        <canvas ref={canvasRef} className="block" />
-        {children}
+        <div
+          className="relative bg-white shadow-lg"
+          style={{
+            width: pageDimensions.width,
+            height: pageDimensions.height,
+            transform: `scale(${displayScale})`,
+            transformOrigin: 'center center',
+          }}
+        >
+          <canvas ref={canvasRef} className="block" />
+          {children}
+        </div>
       </div>
     </div>
   );
