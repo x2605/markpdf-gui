@@ -45,6 +45,9 @@ fi
 VERSION_STRING="$major.$minor.$patch.$build"
 echo -e "\033[36mBuilding MarkPDF v$VERSION_STRING\033[0m"
 
+# Update wails.json productVersion
+sed -i "s/\"productVersion\": \"[^\"]*\"/\"productVersion\": \"$VERSION_STRING\"/" "$SCRIPT_DIR/wails.json"
+
 # Build flags
 LDFLAGS="-X 'main.versionMajor=$major' -X 'main.versionMinor=$minor' -X 'main.versionPatch=$patch' -X 'main.versionBuild=$build'"
 
