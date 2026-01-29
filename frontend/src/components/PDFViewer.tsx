@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import { useWatermarkStore } from '../stores/watermarkStore';
 
-// Set worker path
-pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+// Set worker path (PDF.js 4.x uses .mjs extension)
+pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.mjs`;
 
 interface PDFViewerProps {
   children?: React.ReactNode;
@@ -16,15 +16,23 @@ export function PDFViewer({ children }: PDFViewerProps) {
   const [pageDimensions, setPageDimensions] = useState({ width: 0, height: 0 });
 
   const pdfInfo = useWatermarkStore((s) => s.pdfInfo);
+  const pdfData = useWatermarkStore((s) => s.pdfData);
   const currentPage = useWatermarkStore((s) => s.currentPage);
+  const setViewScale = useWatermarkStore((s) => s.setViewScale);
+  const setViewportSize = useWatermarkStore((s) => s.setViewportSize);
 
   useEffect(() => {
-    if (!pdfInfo?.path || !canvasRef.current) return;
+    if (!pdfInfo?.path || !pdfData || !canvasRef.current) return;
 
     const renderPage = async () => {
       try {
-        // Load PDF from file path (using file:// protocol for local files)
-        const loadingTask = pdfjsLib.getDocument(`file://${pdfInfo.path}`);
+        // Load PDF from base64 data (Wails WebView cannot access file:// protocol)
+        const binaryData = atob(pdfData);
+        const bytes = new Uint8Array(binaryData.length);
+        for (let i = 0; i < binaryData.length; i++) {
+          bytes[i] = binaryData.charCodeAt(i);
+        }
+        const loadingTask = pdfjsLib.getDocument({ data: bytes });
         const pdf = await loadingTask.promise;
         const page = await pdf.getPage(currentPage);
 
@@ -42,6 +50,9 @@ export function PDFViewer({ children }: PDFViewerProps) {
         const newScale = Math.min(scaleX, scaleY, 1.5);
 
         setScale(newScale);
+        setViewScale(newScale);
+        // viewport 크기는 pt 단위 (scale=1)
+        setViewportSize({ width: viewport.width, height: viewport.height });
 
         const scaledViewport = page.getViewport({ scale: newScale });
 
@@ -63,7 +74,7 @@ export function PDFViewer({ children }: PDFViewerProps) {
     };
 
     renderPage();
-  }, [pdfInfo?.path, currentPage]);
+  }, [pdfInfo?.path, pdfData, currentPage]);
 
   if (!pdfInfo) {
     return (

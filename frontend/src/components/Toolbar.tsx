@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { useWatermarkStore } from '../stores/watermarkStore';
+import { AboutModal } from './AboutModal';
 import {
   OpenFileDialog,
   SaveFileDialog,
   GetPDFInfo,
   ApplyWatermark,
+  ReadPDFFile,
 } from '../../wailsjs/go/main/App';
 
 export function Toolbar() {
   const [isProcessing, setIsProcessing] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
 
   const pdfInfo = useWatermarkStore((s) => s.pdfInfo);
   const setPdfInfo = useWatermarkStore((s) => s.setPdfInfo);
@@ -21,7 +24,8 @@ export function Toolbar() {
       const path = await OpenFileDialog();
       if (path) {
         const info = await GetPDFInfo(path);
-        setPdfInfo(info);
+        const pdfData = await ReadPDFFile(path);
+        setPdfInfo(info, pdfData);
       }
     } catch (error) {
       console.error('Error opening file:', error);
@@ -41,14 +45,15 @@ export function Toolbar() {
 
       setIsProcessing(true);
 
-      // Calculate PDF coordinates from screen position
-      // This is a simplified conversion - in a real app you'd need the actual scale factor
+      // position은 pt 단위, 그대로 사용
       const finalConfig = {
         ...config,
+        center: false,  // 사용자가 직접 위치 지정
         offsetX: position.x,
         offsetY: position.y,
         width: position.width,
         height: position.height,
+        angle: -config.angle,  // TODO: 회전 중심점 문제 수정 필요
       };
 
       await ApplyWatermark(pdfInfo.path, outputPath, finalConfig);
@@ -95,6 +100,18 @@ export function Toolbar() {
           {pdfInfo.path.split(/[/\\]/).pop()}
         </div>
       )}
+
+      <button
+        onClick={() => setShowAbout(true)}
+        className={`${pdfInfo ? '' : 'ml-auto'} px-3 py-2 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 text-sm`}
+        title="정보"
+      >
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </button>
+
+      <AboutModal isOpen={showAbout} onClose={() => setShowAbout(false)} />
     </div>
   );
 }

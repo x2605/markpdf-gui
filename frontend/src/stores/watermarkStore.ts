@@ -4,16 +4,23 @@ import type { WatermarkConfig, PDFInfo, WatermarkPosition } from '../types';
 interface WatermarkStore {
   // PDF state
   pdfInfo: PDFInfo | null;
+  pdfData: string | null;  // base64 encoded PDF data
   currentPage: number;
+  viewScale: number;  // PDF render scale (px per pt)
+  viewportSize: { width: number; height: number };  // PDF page size in pt (from PDF.js)
 
   // Watermark config
   config: WatermarkConfig;
+  imageData: string | null;  // base64 data URL for image watermark
 
-  // UI state for drag/resize (screen coordinates)
+  // UI state for drag/resize (pt coordinates - PDF native unit)
   position: WatermarkPosition;
 
   // Actions
-  setPdfInfo: (info: PDFInfo | null) => void;
+  setPdfInfo: (info: PDFInfo | null, data?: string | null) => void;
+  setImageData: (data: string | null) => void;
+  setViewScale: (scale: number) => void;
+  setViewportSize: (size: { width: number; height: number }) => void;
   setCurrentPage: (page: number) => void;
   setConfig: (config: Partial<WatermarkConfig>) => void;
   setPosition: (pos: Partial<WatermarkPosition>) => void;
@@ -28,7 +35,7 @@ const defaultConfig: WatermarkConfig = {
   content: 'WATERMARK',
   offsetX: 0,
   offsetY: 0,
-  center: true,
+  center: false,  // GUI에서는 사용자가 직접 위치 지정
   scale: 100,
   width: 0,
   height: 0,
@@ -53,11 +60,21 @@ const defaultPosition: WatermarkPosition = {
 
 export const useWatermarkStore = create<WatermarkStore>((set, get) => ({
   pdfInfo: null,
+  pdfData: null,
   currentPage: 1,
+  viewScale: 1,
+  viewportSize: { width: 595, height: 842 },  // A4 default
   config: { ...defaultConfig },
+  imageData: null,
   position: { ...defaultPosition },
 
-  setPdfInfo: (info) => set({ pdfInfo: info, currentPage: 1 }),
+  setPdfInfo: (info, data = null) => set({ pdfInfo: info, pdfData: data, currentPage: 1 }),
+
+  setImageData: (data) => set({ imageData: data }),
+
+  setViewScale: (scale) => set({ viewScale: scale }),
+
+  setViewportSize: (size) => set({ viewportSize: size }),
 
   setCurrentPage: (page) => set({ currentPage: page }),
 

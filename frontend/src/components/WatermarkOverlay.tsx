@@ -9,6 +9,16 @@ export function WatermarkOverlay() {
   const position = useWatermarkStore((s) => s.position);
   const setPosition = useWatermarkStore((s) => s.setPosition);
   const pdfInfo = useWatermarkStore((s) => s.pdfInfo);
+  const imageData = useWatermarkStore((s) => s.imageData);
+  const viewScale = useWatermarkStore((s) => s.viewScale);
+
+  // position은 pt 단위, 화면 표시는 px 단위
+  const positionPx = {
+    x: position.x * viewScale,
+    y: position.y * viewScale,
+    width: position.width * viewScale,
+    height: position.height * viewScale,
+  };
 
   useEffect(() => {
     if (!overlayRef.current || !pdfInfo) return;
@@ -24,8 +34,11 @@ export function WatermarkOverlay() {
         ],
         listeners: {
           move: (event) => {
-            const x = position.x + event.dx;
-            const y = position.y + event.dy;
+            const currentPos = useWatermarkStore.getState().position;
+            const scale = useWatermarkStore.getState().viewScale;
+            // px 이동량을 pt로 변환
+            const x = currentPos.x + event.dx / scale;
+            const y = currentPos.y + event.dy / scale;
             setPosition({ x, y });
           },
         },
@@ -43,15 +56,17 @@ export function WatermarkOverlay() {
         ],
         listeners: {
           move: (event) => {
-            let { x, y } = position;
-            x += event.deltaRect.left;
-            y += event.deltaRect.top;
+            const currentPos = useWatermarkStore.getState().position;
+            const scale = useWatermarkStore.getState().viewScale;
+            // px를 pt로 변환
+            let x = currentPos.x + event.deltaRect.left / scale;
+            let y = currentPos.y + event.deltaRect.top / scale;
 
             setPosition({
               x,
               y,
-              width: event.rect.width,
-              height: event.rect.height,
+              width: event.rect.width / scale,
+              height: event.rect.height / scale,
             });
           },
         },
@@ -64,17 +79,17 @@ export function WatermarkOverlay() {
 
   if (!pdfInfo) return null;
 
-  const isImage = config.type === 'image' && config.content;
+  const isImage = config.type === 'image' && config.content && imageData;
 
   return (
     <div
       ref={overlayRef}
       className="absolute cursor-move touch-none select-none"
       style={{
-        left: position.x,
-        top: position.y,
-        width: position.width,
-        height: position.height,
+        left: positionPx.x,
+        top: positionPx.y,
+        width: positionPx.width,
+        height: positionPx.height,
         opacity: config.opacity,
         transform: `rotate(${config.angle}deg)`,
         transformOrigin: 'center center',
@@ -98,9 +113,9 @@ export function WatermarkOverlay() {
       <div className="w-full h-full flex items-center justify-center overflow-hidden">
         {isImage ? (
           <img
-            src={`file://${config.content}`}
+            src={imageData!}
             alt="watermark"
-            className="max-w-full max-h-full object-contain pointer-events-none"
+            className="w-full h-full object-fill pointer-events-none"
             draggable={false}
           />
         ) : (

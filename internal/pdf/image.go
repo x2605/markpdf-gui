@@ -27,7 +27,9 @@ func adjustImagePosition(watermarkImg *creator.Image, c *creator.Creator, config
 
 	// Apply explicit width/height if set
 	if config.Width > 0 && config.Height > 0 {
-		watermarkImg.ScaleToWidth(config.Width)
+		// 비율 무시하고 정확한 크기로 설정
+		watermarkImg.SetWidth(config.Width)
+		watermarkImg.SetHeight(config.Height)
 	} else if config.Width > 0 {
 		watermarkImg.ScaleToWidth(config.Width)
 	} else if config.Height > 0 {

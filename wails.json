@@ -9,5 +9,11 @@
   "author": {
     "name": "x2605",
     "email": "69812394+x2605@users.noreply.github.com"
+  },
+  "info": {
+    "companyName": "x2605",
+    "productName": "MarkPDF GUI",
+    "copyright": "Copyright 2026 x2605",
+    "comments": "PDF Watermark Tool"
   }
 }
