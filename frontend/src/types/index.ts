@@ -14,6 +14,16 @@ export interface WatermarkConfig {
   font: string;
   fontSize: number;
   color: string;
+  // background / border / padding (text watermark only)
+  bgEnabled: boolean;
+  bgColor: string;
+  borderEnabled: boolean;
+  borderColor: string;
+  borderWidth: number;
+  padding: number;
+  // text bounding box in pt — computed by the preview, sent to the backend
+  boxWidth: number;
+  boxHeight: number;
   tiles: boolean;
   spacing: number;
   pages: number[];

@@ -95,7 +95,6 @@ func ApplyWatermark(inputPath, outputPath string, config WatermarkConfig) error 
 
 	// Prepare watermark objects
 	var watermarkImg *creator.Image
-	var para *creator.Paragraph
 
 	for i := 0; i < numPages; i++ {
 		pageNum := i + 1
@@ -123,14 +122,11 @@ func ApplyWatermark(inputPath, outputPath string, config WatermarkConfig) error 
 			}
 			drawImage(watermarkImg, c, &config)
 		} else {
-			if para == nil {
-				para = creator.NewParagraph(config.Content)
-				adjustTextPosition(para, c, &config)
-			}
+			text := config.Content
 			if watermarkIsATemplate {
-				applyTemplate(t, &rec, para)
+				text = renderTemplate(t, &rec)
 			}
-			drawText(para, c, &config)
+			drawText(text, c, &config)
 		}
 	}
 
@@ -167,11 +163,11 @@ func isWatermarkATemplate(watermark string) bool {
 	return buf.String() != watermark
 }
 
-// applyTemplate applies template data to paragraph
-func applyTemplate(t *template.Template, rec *Recipient, para *creator.Paragraph) {
+// renderTemplate executes the watermark template and returns the resulting text.
+func renderTemplate(t *template.Template, rec *Recipient) string {
 	buf := new(bytes.Buffer)
-	err := t.Execute(buf, rec)
-	if err == nil {
-		para.SetText(buf.String())
+	if err := t.Execute(buf, rec); err != nil {
+		return ""
 	}
+	return buf.String()
 }

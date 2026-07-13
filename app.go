@@ -90,6 +90,12 @@ func (a *App) GetFontList() []string {
 	return pdf.FontList()
 }
 
+// GetTextWidth returns the rendered width (pt) of a single line of text using the
+// same font metrics as the output, so the preview box matches the produced PDF.
+func (a *App) GetTextWidth(text, font string, fontSize float64) float64 {
+	return pdf.TextWidth(text, font, fontSize)
+}
+
 // ReadPDFFile reads PDF file and returns base64 encoded content
 func (a *App) ReadPDFFile(path string) (string, error) {
 	data, err := os.ReadFile(path)

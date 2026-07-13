@@ -9,14 +9,18 @@ import (
 // drawImage draws the image watermark on the page
 func drawImage(watermarkImg *creator.Image, c *creator.Creator, config *WatermarkConfig) {
 	watermarkImg.SetOpacity(config.Opacity)
-	watermarkImg.SetAngle(config.Angle)
 
 	if config.Tiles {
+		watermarkImg.SetAngle(config.Angle)
 		repeatTiles(watermarkImg, c, config.Spacing)
 		return
 	}
 
-	watermarkImg.SetPos(config.OffsetX, config.OffsetY)
+	// unidoc's Image rotates about its upper-left corner, but the preview rotates
+	// about the box center. Compensate so preview matches output.
+	px, py, a := computeRotatedTopLeft(config.OffsetX, config.OffsetY, watermarkImg.Width(), watermarkImg.Height(), config.Angle)
+	watermarkImg.SetPos(px, py)
+	watermarkImg.SetAngle(a)
 	_ = c.Draw(watermarkImg)
 }
 

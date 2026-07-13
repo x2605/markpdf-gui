@@ -123,29 +123,69 @@ export function PDFViewer({ children }: PDFViewerProps) {
   const displayWidth = pageDimensions.width * displayScale;
   const displayHeight = pageDimensions.height * displayScale;
 
+  const clampZoom = (z: number) => Math.max(0.25, Math.min(4, Math.round(z * 100) / 100));
+
   return (
-    <div ref={containerRef} className="flex-1 bg-gray-200 overflow-auto p-5" onWheel={handleWheel}>
-      <div
-        className="flex items-center justify-center"
-        style={{
-          minWidth: '100%',
-          minHeight: '100%',
-          width: displayWidth > 0 ? `max(100%, ${displayWidth + 40}px)` : '100%',
-          height: displayHeight > 0 ? `max(100%, ${displayHeight + 40}px)` : '100%',
-        }}
-      >
+    <div className="flex-1 relative flex flex-col overflow-hidden">
+      <div ref={containerRef} className="flex-1 bg-gray-200 overflow-auto p-5" onWheel={handleWheel}>
         <div
-          className="relative bg-white shadow-lg"
+          className="flex items-center justify-center"
           style={{
-            width: pageDimensions.width,
-            height: pageDimensions.height,
-            transform: `scale(${displayScale})`,
-            transformOrigin: 'center center',
+            minWidth: '100%',
+            minHeight: '100%',
+            width: displayWidth > 0 ? `max(100%, ${displayWidth + 40}px)` : '100%',
+            height: displayHeight > 0 ? `max(100%, ${displayHeight + 40}px)` : '100%',
           }}
         >
-          <canvas ref={canvasRef} className="block" />
-          {children}
+          <div
+            className="relative bg-white shadow-lg"
+            style={{
+              width: pageDimensions.width,
+              height: pageDimensions.height,
+              transform: `scale(${displayScale})`,
+              transformOrigin: 'center center',
+            }}
+          >
+            <canvas ref={canvasRef} className="block" />
+            {children}
+          </div>
         </div>
+      </div>
+
+      {/* Zoom controls (Shift+휠 로도 조절 가능) */}
+      <div className="absolute bottom-4 right-4 flex items-center gap-2 bg-white/95 rounded-lg shadow-lg px-3 py-1.5 border border-gray-200">
+        <button
+          className="w-6 h-6 flex items-center justify-center rounded hover:bg-gray-100 text-gray-700 text-lg leading-none"
+          onClick={() => setZoomLevel((z) => clampZoom(z - 0.1))}
+          title="축소"
+        >
+          −
+        </button>
+        <input
+          type="range"
+          min={0.25}
+          max={4}
+          step={0.05}
+          value={zoomLevel}
+          onChange={(e) => setZoomLevel(Number(e.target.value))}
+          className="w-28"
+          title="확대/축소"
+        />
+        <button
+          className="w-6 h-6 flex items-center justify-center rounded hover:bg-gray-100 text-gray-700 text-lg leading-none"
+          onClick={() => setZoomLevel((z) => clampZoom(z + 0.1))}
+          title="확대"
+        >
+          +
+        </button>
+        <span className="text-xs text-gray-600 w-10 text-center tabular-nums">{Math.round(zoomLevel * 100)}%</span>
+        <button
+          className="text-xs text-gray-500 hover:text-gray-800 px-1"
+          onClick={() => setZoomLevel(1)}
+          title="100%로 재설정"
+        >
+          100%
+        </button>
       </div>
     </div>
   );

@@ -53,7 +53,10 @@ export function Toolbar() {
         offsetY: position.y,
         width: position.width,
         height: position.height,
-        angle: -config.angle,  // TODO: 회전 중심점 문제 수정 필요
+        boxWidth: position.width,
+        boxHeight: position.height,
+        // 회전 중심 보정은 백엔드(computeRotatedTopLeft)가 처리. angle 은 프리뷰 각 그대로 전달.
+        angle: config.angle,
       };
 
       await ApplyWatermark(pdfInfo.path, outputPath, finalConfig);

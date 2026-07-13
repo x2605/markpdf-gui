@@ -163,17 +163,18 @@ export function ControlPanel() {
           </div>
 
           <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              폰트 크기: {config.fontSize}pt
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">폰트 크기 (pt)</label>
             <input
-              type="range"
-              min="8"
-              max="120"
+              type="number"
+              step={1}
               value={config.fontSize}
-              onChange={(e) => setConfig({ fontSize: Number(e.target.value) })}
-              className="w-full"
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setConfig({ fontSize: v > 0 ? v : 0.1 });
+              }}
+              className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
             />
+            <p className="text-xs text-gray-400 mt-1">하한·상한 없음 (박스 드래그로도 조절됨)</p>
           </div>
 
           <div className="mb-4">
@@ -184,6 +185,78 @@ export function ControlPanel() {
               onChange={(e) => setConfig({ color: e.target.value.slice(1) })}
               className="w-full h-10 rounded cursor-pointer"
             />
+          </div>
+
+          {/* 배경 */}
+          <div className="mb-4">
+            <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
+              <input
+                type="checkbox"
+                checked={config.bgEnabled}
+                onChange={(e) => setConfig({ bgEnabled: e.target.checked })}
+                className="rounded"
+              />
+              <span>배경</span>
+            </label>
+            {config.bgEnabled && (
+              <input
+                type="color"
+                value={`#${config.bgColor}`}
+                onChange={(e) => setConfig({ bgColor: e.target.value.slice(1) })}
+                className="w-full h-8 rounded cursor-pointer"
+              />
+            )}
+          </div>
+
+          {/* 테두리 */}
+          <div className="mb-4">
+            <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
+              <input
+                type="checkbox"
+                checked={config.borderEnabled}
+                onChange={(e) => setConfig({ borderEnabled: e.target.checked })}
+                className="rounded"
+              />
+              <span>테두리</span>
+            </label>
+            {config.borderEnabled && (
+              <div className="space-y-2">
+                <input
+                  type="color"
+                  value={`#${config.borderColor}`}
+                  onChange={(e) => setConfig({ borderColor: e.target.value.slice(1) })}
+                  className="w-full h-8 rounded cursor-pointer"
+                />
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-gray-600">두께</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={0.5}
+                    value={config.borderWidth}
+                    onChange={(e) => setConfig({ borderWidth: Math.max(0, Number(e.target.value)) })}
+                    className="w-20 border border-gray-300 rounded px-2 py-1 text-xs"
+                  />
+                  <span className="text-xs text-gray-500">pt</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 여백 */}
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-1">여백 (padding)</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min={0}
+                step={1}
+                value={config.padding}
+                onChange={(e) => setConfig({ padding: Math.max(0, Number(e.target.value)) })}
+                className="w-20 border border-gray-300 rounded px-2 py-1 text-xs"
+              />
+              <span className="text-xs text-gray-500">pt</span>
+            </div>
           </div>
         </>
       )}
